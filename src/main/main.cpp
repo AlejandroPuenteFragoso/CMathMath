@@ -45,14 +45,16 @@ int main() {
             std::cout << "------------------\n";
 
             Parser parser(lexer.getTokens());
-            auto ast = parser.parse();
+            auto program = parser.parseProgram();
             Interpreter interpreter;
-            auto result = interpreter.evaluate(*ast);
+            auto result = interpreter.interpret(program);
 
             std::cout << "AST created successfully\n";
             AstPrinter printer(std::cout);
-            printer.print(*ast);
-            std::cout << "Result: " << valueToString(result) << "\n";
+            printer.print(program);
+            if (result) {
+                std::cout << "Result: " << valueToString(*result) << "\n";
+            }
         }
         catch (const SourceError& e) {
             std::cout << e.what() << "\n";

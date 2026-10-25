@@ -1,6 +1,7 @@
 #pragma once
 #include "../lexer/token.h"
 #include "../ast/expr.h"
+#include "../ast/stmt.h"
 #include <vector>
 #include <memory>
 
@@ -10,13 +11,18 @@
  * Each private method implements one rule of the grammar (docs/grammar.md),
  * from lowest to highest precedence:
  *
- *   expression -> equality
+ *   program    -> declaration* EOF
+ *   declaration -> "var" IDENTIFIER ("=" expression)? ";" | statement
+ *   statement  -> expression (";" | EOF)
+ *   expression -> assignment
+ *   assignment -> IDENTIFIER "=" assignment | equality
  *   equality   -> comparison (("==" | "!=") comparison)?
  *   comparison -> term ((">" | ">=" | "<" | "<=") term)?
  *   term       -> factor (("+" | "-") factor)*
  *   factor     -> unary (("*" | "/") unary)*
  *   unary      -> ("!" | "+" | "-") unary | primary
- *   primary    -> NUMBER | "true" | "false" | "nil" | "(" expression ")"
+ *   primary    -> NUMBER | IDENTIFIER | "true" | "false" | "nil"
+ *               | "(" expression ")"
  *
  * The input must come from Lexer::getTokens(), so it always ends with an
  * EOF_TOKEN sentinel.
@@ -38,12 +44,22 @@ public:
      */
     std::unique_ptr<Expr> parse();
 
+    /**
+     * @brief Parses declarations and expression statements through EOF.
+     * @return An executable program. A variable declaration requires `;`;
+     *         the final expression statement may omit it for REPL use.
+     * @throws SourceError on the first malformed declaration or statement.
+     */
+    Program parseProgram();
+
 private:
     std::vector<Token> tokens; ///< Input stream, always terminated by EOF_TOKEN.
     size_t current = 0;        ///< Index of the next token to consume.
 
-    /// @brief expression -> equality. Entry rule, lowest precedence.
+    /// @brief expression -> assignment. Entry rule, lowest precedence.
     std::unique_ptr<Expr> expression();
+    /// @brief assignment -> IDENTIFIER "=" assignment | equality.
+    std::unique_ptr<Expr> assignment();
     /// @brief term -> factor (("+" | "-") factor)*. Left-associative.
     std::unique_ptr<Expr> term();
     /// @brief factor -> unary (("*" | "/") unary)*. Left-associative.
@@ -51,7 +67,8 @@ private:
     /// @brief unary -> ("!" | "+" | "-") unary | primary. Right-associative by recursion.
     std::unique_ptr<Expr> unary();
     /**
-     * @brief primary -> NUMBER | "true" | "false" | "nil" | "(" expression ")".
+     * @brief primary -> NUMBER | IDENTIFIER | "true" | "false" | "nil"
+     *                  | "(" expression ")".
      * @throws SourceError on any other token, or if the ')' is missing.
      */
     std::unique_ptr<Expr> primary();
@@ -59,6 +76,11 @@ private:
     std::unique_ptr<Expr> equality();
     /// @brief comparison -> term ((">" | ">=" | "<" | "<=") term)?.
     std::unique_ptr<Expr> comparison();
+    /// @brief declaration -> "var" IDENTIFIER ("=" expression)? ";" | statement.
+    std::unique_ptr<Stmt> declaration();
+    std::unique_ptr<Stmt> varDeclaration();
+    /// @brief statement -> expression (";" | EOF).
+    std::unique_ptr<Stmt> statement();
 
     /// @brief Consumes the current token. @return The token just consumed.
     Token advance();
@@ -73,4 +95,6 @@ private:
      * @return true if it matched and was consumed; false leaves the cursor untouched.
      */
     bool match(tokenType type);
+    /// @brief Consumes type or throws a positioned parse error.
+    Token consume(tokenType type, const std::string& message);
 };

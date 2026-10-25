@@ -9,6 +9,8 @@ struct Binary;
 struct Grouping;
 struct Literal;
 struct Unary;
+struct Variable;
+struct Assign;
 
 /**
  * @brief Operation over every expression node in the AST.
@@ -22,6 +24,8 @@ struct ExprVisitor {
     virtual void visitGrouping(Grouping& expr) = 0;
     virtual void visitLiteral(Literal& expr) = 0;
     virtual void visitUnary(Unary& expr) = 0;
+    virtual void visitVariable(Variable& expr) = 0;
+    virtual void visitAssign(Assign& expr) = 0;
 };
 
 /**
@@ -87,4 +91,28 @@ struct Unary : Expr {
         : op(std::move(op)), right(std::move(right)) {}
 
     void accept(ExprVisitor& visitor) override { visitor.visitUnary(*this); }
+};
+
+/**
+ * @brief Reads the value currently bound to an identifier.
+ */
+struct Variable : Expr {
+    Token name; ///< Identifier token, including its source position.
+
+    explicit Variable(Token name) : name(std::move(name)) {}
+
+    void accept(ExprVisitor& visitor) override { visitor.visitVariable(*this); }
+};
+
+/**
+ * @brief Assigns a new value to an existing variable.
+ */
+struct Assign : Expr {
+    Token name;                  ///< Identifier being updated.
+    std::unique_ptr<Expr> value; ///< Right-associative assignment value.
+
+    Assign(Token name, std::unique_ptr<Expr> value)
+        : name(std::move(name)), value(std::move(value)) {}
+
+    void accept(ExprVisitor& visitor) override { visitor.visitAssign(*this); }
 };

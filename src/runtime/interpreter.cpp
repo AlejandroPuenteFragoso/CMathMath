@@ -44,9 +44,22 @@ Value Interpreter::evaluate(Expr& expr) {
     return eval(expr);
 }
 
+std::optional<Value> Interpreter::interpret(Program& program) {
+    statementResult.reset();
+    for (auto& statement : program) {
+        statementResult.reset();
+        execute(*statement);
+    }
+    return statementResult;
+}
+
 Value Interpreter::eval(Expr& expr) {
     expr.accept(*this);
     return result;
+}
+
+void Interpreter::execute(Stmt& stmt) {
+    stmt.accept(*this);
 }
 
 void Interpreter::visitBinary(Binary& expr) {
@@ -133,4 +146,27 @@ void Interpreter::visitUnary(Unary& expr) {
     default:
         throw SourceError(expr.op.line, expr.op.column, "Unknown operator");
     }
+}
+
+void Interpreter::visitVariable(Variable& expr) {
+    result = environment.get(expr.name);
+}
+
+void Interpreter::visitAssign(Assign& expr) {
+    Value value = eval(*expr.value);
+    environment.assign(expr.name, value);
+    result = std::move(value);
+}
+
+void Interpreter::visitExpressionStmt(ExpressionStmt& stmt) {
+    statementResult = eval(*stmt.expression);
+}
+
+void Interpreter::visitVarStmt(VarStmt& stmt) {
+    Value value = std::monostate{};
+    if (stmt.initializer) {
+        value = eval(*stmt.initializer);
+    }
+    environment.define(stmt.name.lexeme, std::move(value));
+    statementResult.reset();
 }

@@ -44,13 +44,14 @@ public:
 	/**
 	 * @brief Tokenizes the entire input and stores the result.
 	 *
-	 * Recognizes numeric and logical literals, arithmetic operators, parentheses and the
+	 * Recognizes numeric and logical literals, identifiers, declarations,
+	 * arithmetic operators, assignment, semicolons, parentheses and the
 	 * comparison/equality operators, including the two-character forms
 	 * ("==", "!=", "<=", ">="). Always appends a final EOF_TOKEN sentinel.
 	 * Call it once per Lexer: a second call would append a duplicate stream.
 	 *
 	 * @throws SourceError if the input contains a malformed number or
-	 *         any character or word outside the language (a lone '=' included).
+	 *         any character outside the language.
 	 */
 	void scanTokens();
 
@@ -66,14 +67,13 @@ public:
 	void scanNumber();
 
 	/**
-	 * @brief Scans a keyword (`true`, `false` or `nil`) and appends its token.
-	 * @throws SourceError when the scanned word is not a language keyword.
+	 * @brief Scans a keyword or user-defined identifier and appends its token.
 	 */
 	void scanIdentifier();
 
 	/**
 	 * @brief Classifies an operator or parenthesis lexeme.
-	 * @param value Lexeme to classify, e.g. "+", "(", "<=", "true".
+	 * @param value Lexeme to classify, e.g. "+", "(", "<=", "true", "name".
 	 * @return The matching category; NUMBER when the lexeme is a numeric string.
 	 * @throws SourceError ("Unexpected character: ...") when the lexeme
 	 *         is not part of the language. This is what rejects invalid input

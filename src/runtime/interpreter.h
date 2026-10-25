@@ -1,14 +1,18 @@
 #pragma once
 
 #include "../ast/expr.h"
+#include "../ast/stmt.h"
+#include "environment.h"
+
+#include <optional>
 
 /**
- * @brief Evaluates expression trees and owns their runtime semantics.
+ * @brief Executes statements, evaluates expressions and owns session state.
  *
- * The last visited value is kept as visitor state. evaluate() is the public
- * entry point; recursive visits use eval() to retrieve each child value.
+ * The environment persists for the lifetime of the interpreter. Expression
+ * results are kept as visitor state while recursive visits use eval().
  */
-class Interpreter final : public ExprVisitor {
+class Interpreter final : public ExprVisitor, public StmtVisitor {
 public:
     /**
      * @brief Evaluates an expression tree.
@@ -19,6 +23,13 @@ public:
      *         and logical negation uses truthiness rather than numeric conversion.
      */
     Value evaluate(Expr& expr);
+
+    /**
+     * @brief Executes every statement in a program using this environment.
+     * @return The last expression statement value, or no value when the last
+     *         statement is a declaration or the program is empty.
+     */
+    std::optional<Value> interpret(Program& program);
 
 private:
     /**
@@ -37,7 +48,15 @@ private:
      *         Logical negation accepts every Value type.
      */
     void visitUnary(Unary& expr) override;
+    void visitVariable(Variable& expr) override;
+    void visitAssign(Assign& expr) override;
+    void visitExpressionStmt(ExpressionStmt& stmt) override;
+    void visitVarStmt(VarStmt& stmt) override;
 
     Value eval(Expr& expr);
+    void execute(Stmt& stmt);
+
+    Environment environment;
     Value result;
+    std::optional<Value> statementResult;
 };

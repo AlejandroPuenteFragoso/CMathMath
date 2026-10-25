@@ -170,8 +170,10 @@ tokenType Lexer::createToken(const std::string& value)
     if (value == "/") return tokenType::SLASH;
     if (value == "(") return tokenType::LPAREN;
     if (value == ")") return tokenType::RPAREN;
+    if (value == ";") return tokenType::SEMICOLON;
     if (value == "!") return tokenType::BANG;
     // Comparison / equality operators
+    if (value == "=") return tokenType::EQUAL;
     if (value == "==") return tokenType::EQUAL_EQUAL;
     if (value == "!=") return tokenType::BANG_EQUAL;
     if (value == "<") return tokenType::LESS;
@@ -181,6 +183,20 @@ tokenType Lexer::createToken(const std::string& value)
     if (value == "true") return tokenType::TRUE;
     if (value == "false") return tokenType::FALSE;
     if (value == "nil") return tokenType::NIL;
+    if (value == "var") return tokenType::VAR;
+
+    if (!value.empty() &&
+        (std::isalpha(static_cast<unsigned char>(value.front())) ||
+         value.front() == '_')) {
+        bool validIdentifier = true;
+        for (char c : value) {
+            if (!std::isalnum(static_cast<unsigned char>(c)) && c != '_') {
+                validIdentifier = false;
+                break;
+            }
+        }
+        if (validIdentifier) return tokenType::IDENTIFIER;
+    }
 
     // Check if the string represents a number (integer or floating)
     if (!value.empty()) {

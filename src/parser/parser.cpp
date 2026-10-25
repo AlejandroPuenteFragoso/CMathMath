@@ -43,6 +43,14 @@ std::unique_ptr<Expr> Parser::parse() {
     return expr;
 }
 
+Program Parser::parseProgram() {
+    Program program;
+    while (!isAtEnd()) {
+        program.push_back(declaration());
+    }
+    return program;
+}
+
 Token Parser::peek() {
     if (isAtEnd()) {
         return tokens.back();  // Return EOF_TOKEN
@@ -72,10 +80,43 @@ bool Parser::match(tokenType type) {
     return false;
 }
 
+Token Parser::consume(tokenType type, const std::string& message) {
+    if (check(type)) {
+        return advance();
+    }
+    const Token token = peek();
+    throw SourceError(token.line, token.column, message);
+}
+
 // Grammar:
-// expression -> equality
+// expression -> assignment
 std::unique_ptr<Expr> Parser::expression() {
-    return equality();
+    return assignment();
+}
+
+// assignment -> IDENTIFIER "=" assignment | equality
+std::unique_ptr<Expr> Parser::assignment() {
+    auto expr = equality();
+
+    if (match(tokenType::EQUAL)) {
+        const Token equals = tokens[current - 1];
+        auto value = assignment();
+
+        if (auto* variable = dynamic_cast<Variable*>(expr.get())) {
+            return std::make_unique<Assign>(
+                variable->name,
+                std::move(value)
+            );
+        }
+
+        throw SourceError(
+            equals.line,
+            equals.column,
+            "Invalid assignment target"
+        );
+    }
+
+    return expr;
 }
 
 // factor → unary (("*" | "/") unary)*
@@ -119,6 +160,10 @@ std::unique_ptr<Expr> Parser::primary() {
     if (match(tokenType::NUMBER)) {
         double value = std::stod(tokens[current - 1].lexeme);
         return std::make_unique<Literal>(value);
+    }
+
+    if (match(tokenType::IDENTIFIER)) {
+        return std::make_unique<Variable>(tokens[current - 1]);
     }
 
     if (match(tokenType::LPAREN)) {
@@ -199,4 +244,44 @@ std::unique_ptr<Expr> Parser::term() {
     }
 
     return expr;
+}
+
+std::unique_ptr<Stmt> Parser::declaration() {
+    if (match(tokenType::VAR)) {
+        return varDeclaration();
+    }
+    return statement();
+}
+
+std::unique_ptr<Stmt> Parser::varDeclaration() {
+    const Token name = consume(
+        tokenType::IDENTIFIER,
+        "Expected variable name after 'var'"
+    );
+
+    std::unique_ptr<Expr> initializer;
+    if (match(tokenType::EQUAL)) {
+        initializer = expression();
+    }
+
+    consume(tokenType::SEMICOLON, "Expected ';' after variable declaration");
+    return std::make_unique<VarStmt>(name, std::move(initializer));
+}
+
+std::unique_ptr<Stmt> Parser::statement() {
+    auto expr = expression();
+
+    if (match(tokenType::SEMICOLON)) {
+        return std::make_unique<ExpressionStmt>(std::move(expr));
+    }
+    if (!isAtEnd()) {
+        const Token token = peek();
+        throw SourceError(
+            token.line,
+            token.column,
+            "Expected ';' after expression"
+        );
+    }
+
+    return std::make_unique<ExpressionStmt>(std::move(expr));
 }

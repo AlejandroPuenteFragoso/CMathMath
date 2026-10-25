@@ -26,6 +26,7 @@ Elige tu sistema operativo e idioma. Choose your operating system and language.
 - Comparación / Comparison: `<`, `<=`, `>`, `>=`
 - Igualdad / Equality: `==`, `!=`
 - Literales / Literals: numbers, `true`, `false`, `nil`
+- Variables, declaraciones y asignación / Variables, declarations, and assignment
 - Agrupación y precedencia / Grouping and precedence with parentheses
 - Errores léxicos, sintácticos y de ejecución / Lexer, parser, and runtime errors
 - Pruebas automatizadas con doctest y CTest / Automated tests with doctest and CTest
@@ -110,6 +111,7 @@ ctest --test-dir build -C Debug --output-on-failure
 1 + 1 == 2      → true
 !false          → true
 nil == nil      → true
+var x = 5; x*2  → 10
 ```
 
 Escribe `exit` para cerrar el intérprete. Type `exit` to close the interpreter.
