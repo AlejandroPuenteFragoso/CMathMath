@@ -1,4 +1,5 @@
 #include "parser.h"
+#include "../error/parseErrors.h"
 #include "../error/sourceError.h"
 
 namespace {
@@ -45,8 +46,26 @@ std::unique_ptr<Expr> Parser::parse() {
 
 Program Parser::parseProgram() {
     Program program;
+    std::vector<SourceError> errors;
+    std::size_t suppressed = 0;
+
     while (!isAtEnd()) {
-        program.push_back(declaration());
+        try {
+            program.push_back(declaration());
+        }
+        catch (const SourceError& error) {
+            if (errors.size() < MAX_REPORTED_ERRORS) {
+                errors.push_back(error);
+            }
+            else {
+                ++suppressed;
+            }
+            synchronize();
+        }
+    }
+
+    if (!errors.empty()) {
+        throw ParseErrors(std::move(errors), suppressed);
     }
     return program;
 }
@@ -86,6 +105,21 @@ Token Parser::consume(tokenType type, const std::string& message) {
     }
     const Token token = peek();
     throw SourceError(token.line, token.column, message);
+}
+
+void Parser::synchronize() {
+    if (isAtEnd()) {
+        return;
+    }
+
+    while (!isAtEnd()) {
+        if (check(tokenType::VAR)) {
+            return;
+        }
+        if (advance().type == tokenType::SEMICOLON) {
+            return;
+        }
+    }
 }
 
 // Grammar:

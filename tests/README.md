@@ -36,6 +36,7 @@ O ejecutar el binario de tests directamente (salida más detallada):
 | `test_ast_printer.cpp`| Representación textual y sangría del AST.          |
 | `test_source_error.cpp` | Posición estructurada de errores de código fuente. |
 | `test_variables.cpp`  | Declaraciones, asignación, entorno y estado.        |
+| `test_parser_recovery.cpp` | Recuperación y acumulación de errores sintácticos. |
 
 ## Cómo agregar un test
 

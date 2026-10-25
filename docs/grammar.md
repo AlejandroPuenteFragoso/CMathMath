@@ -30,3 +30,14 @@ produce un error con la posición del identificador.
 
 Las declaraciones siempre terminan en `;`. Una expresión final puede omitirlo
 para que entradas del REPL como `x * 2` sigan siendo válidas.
+
+# Recuperación de errores
+
+Al encontrar un error sintáctico en un programa, el parser descarta tokens hasta
+el siguiente `;` o hasta una nueva declaración `var`. Después continúa con la
+siguiente declaración y, al terminar, reporta todos los errores encontrados sin
+producir un AST ejecutable.
+
+Se muestran como máximo diez diagnósticos completos. Los errores adicionales se
+cuentan y se indican como suprimidos para evitar una salida excesiva causada por
+errores en cascada.

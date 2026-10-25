@@ -4,6 +4,7 @@
 #include <string>
 
 #include "ast/stmt.h"
+#include "error/parseErrors.h"
 #include "error/sourceError.h"
 #include "lexer/lexer.h"
 #include "parser/parser.h"
@@ -60,6 +61,7 @@ TEST_CASE("Parser: assignment is right-associative") {
 TEST_CASE("Parser: rejects invalid assignment targets") {
     CHECK_THROWS_WITH(
         parseProgram("(a + b) = 3"),
+        "1 parse error:\n"
         "Error [line 1, column 9]: Invalid assignment target"
     );
 }
@@ -67,6 +69,7 @@ TEST_CASE("Parser: rejects invalid assignment targets") {
 TEST_CASE("Parser: variable declarations require a semicolon") {
     CHECK_THROWS_WITH(
         parseProgram("var x = 5"),
+        "1 parse error:\n"
         "Error [line 1, column 10]: Expected ';' after variable declaration"
     );
 }

@@ -7,6 +7,7 @@
 #include "../runtime/interpreter.h"
 #include "../ast/astPrinter.h"
 #include "../error/sourceError.h"
+#include "../error/parseErrors.h"
 
 int main() {
     std::string input;
@@ -55,6 +56,9 @@ int main() {
             if (result) {
                 std::cout << "Result: " << valueToString(*result) << "\n";
             }
+        }
+        catch (const ParseErrors& e) {
+            std::cout << e.what() << "\n";
         }
         catch (const SourceError& e) {
             std::cout << e.what() << "\n";

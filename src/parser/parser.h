@@ -4,6 +4,7 @@
 #include "../ast/stmt.h"
 #include <vector>
 #include <memory>
+#include <cstddef>
 
 /**
  * @brief Recursive-descent parser that turns a token list into an AST.
@@ -48,7 +49,7 @@ public:
      * @brief Parses declarations and expression statements through EOF.
      * @return An executable program. A variable declaration requires `;`;
      *         the final expression statement may omit it for REPL use.
-     * @throws SourceError on the first malformed declaration or statement.
+     * @throws ParseErrors after collecting malformed declarations or statements.
      */
     Program parseProgram();
 
@@ -97,4 +98,8 @@ private:
     bool match(tokenType type);
     /// @brief Consumes type or throws a positioned parse error.
     Token consume(tokenType type, const std::string& message);
+    /// @brief Discards tokens through `;` or stops before the next `var`.
+    void synchronize();
+
+    static constexpr std::size_t MAX_REPORTED_ERRORS = 10;
 };
