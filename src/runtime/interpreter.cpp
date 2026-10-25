@@ -1,6 +1,6 @@
 #include "interpreter.h"
+#include "../error/sourceError.h"
 
-#include <stdexcept>
 #include <utility>
 
 namespace {
@@ -21,9 +21,20 @@ bool isNumericOperator(tokenType type) {
     }
 }
 
-std::pair<double, double> checkNumberOperands(const Value& left, const Value& right) {
-    const double leftNumber = asNumber(left);
-    const double rightNumber = asNumber(right);
+double checkNumberOperand(const Value& value, const Token& op) {
+    if (const auto number = std::get_if<double>(&value)) {
+        return *number;
+    }
+    throw SourceError(op.line, op.column, "Operand must be a number");
+}
+
+std::pair<double, double> checkNumberOperands(
+    const Value& left,
+    const Value& right,
+    const Token& op
+) {
+    const double leftNumber = checkNumberOperand(left, op);
+    const double rightNumber = checkNumberOperand(right, op);
     return {leftNumber, rightNumber};
 }
 
@@ -51,10 +62,14 @@ void Interpreter::visitBinary(Binary& expr) {
         return;
     }
     if (!isNumericOperator(expr.op.type)) {
-        throw std::runtime_error("Unknown operator");
+        throw SourceError(expr.op.line, expr.op.column, "Unknown operator");
     }
 
-    const auto [leftNumber, rightNumber] = checkNumberOperands(leftValue, rightValue);
+    const auto [leftNumber, rightNumber] = checkNumberOperands(
+        leftValue,
+        rightValue,
+        expr.op
+    );
 
     switch (expr.op.type) {
     case tokenType::PLUS:
@@ -68,7 +83,11 @@ void Interpreter::visitBinary(Binary& expr) {
         break;
     case tokenType::SLASH: {
         if (rightNumber == 0.0) {
-            throw std::runtime_error("Division by zero error");
+            throw SourceError(
+                expr.op.line,
+                expr.op.column,
+                "Division by zero error"
+            );
         }
         result = leftNumber / rightNumber;
         break;
@@ -86,7 +105,7 @@ void Interpreter::visitBinary(Binary& expr) {
         result = leftNumber >= rightNumber;
         break;
     default:
-        throw std::runtime_error("Unknown operator");
+        throw SourceError(expr.op.line, expr.op.column, "Unknown operator");
     }
 }
 
@@ -103,15 +122,15 @@ void Interpreter::visitUnary(Unary& expr) {
 
     switch (expr.op.type) {
     case tokenType::PLUS:
-        result = asNumber(value);
+        result = checkNumberOperand(value, expr.op);
         break;
     case tokenType::MINUS:
-        result = -asNumber(value);
+        result = -checkNumberOperand(value, expr.op);
         break;
     case tokenType::BANG:
         result = !isTruthy(value);
         break;
     default:
-        throw std::runtime_error("Unknown operator");
+        throw SourceError(expr.op.line, expr.op.column, "Unknown operator");
     }
 }
