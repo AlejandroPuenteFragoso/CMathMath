@@ -115,6 +115,9 @@ var x = 5; x*2  → 10
 ```
 
 Escribe `exit` para cerrar el intérprete. Type `exit` to close the interpreter.
+Las variables permanecen disponibles durante toda la sesión; `exit` termina la
+sesión y descarta su estado. Variables remain available for the whole session;
+`exit` ends the session and discards its state.
 
 ## Estructura / Project structure
 

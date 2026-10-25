@@ -10,6 +10,7 @@
 
 int main() {
     std::string input;
+    Interpreter interpreter;
 
     while (true) {
         std::cout << "\nInput: ";
@@ -46,7 +47,6 @@ int main() {
 
             Parser parser(lexer.getTokens());
             auto program = parser.parseProgram();
-            Interpreter interpreter;
             auto result = interpreter.interpret(program);
 
             std::cout << "AST created successfully\n";

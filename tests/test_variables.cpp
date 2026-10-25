@@ -165,3 +165,25 @@ TEST_CASE("Interpreter: assignment does not create undeclared variables") {
               "Error [line 1, column 1]: Undefined variable 'missing'");
     }
 }
+
+TEST_CASE("Interpreter: variables persist across separate inputs") {
+    Interpreter interpreter;
+
+    const auto declaration = interpretProgram(interpreter, "var x = 5;");
+    CHECK_FALSE(declaration.has_value());
+
+    const auto use = interpretProgram(interpreter, "x * 2");
+    REQUIRE(use.has_value());
+    CHECK(std::get<double>(*use) == doctest::Approx(10.0));
+}
+
+TEST_CASE("Interpreter: environments are isolated between sessions") {
+    Interpreter firstSession;
+    Interpreter secondSession;
+
+    interpretProgram(firstSession, "var x = 5;");
+    CHECK_THROWS_AS(
+        interpretProgram(secondSession, "x"),
+        SourceError
+    );
+}
