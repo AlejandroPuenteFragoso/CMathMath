@@ -32,7 +32,7 @@ public:
     /**
      * @brief Parses the whole token stream as a single expression.
      * @return Root of the resulting AST; evaluate it with Interpreter.
-     * @throws std::runtime_error if the stream is not one well-formed
+     * @throws SourceError if the stream is not one well-formed
      *         expression: unexpected token, missing ')', chained comparisons
      *         or trailing tokens after the expression (e.g. "1 2").
      */
@@ -52,7 +52,7 @@ private:
     std::unique_ptr<Expr> unary();
     /**
      * @brief primary -> NUMBER | "true" | "false" | "nil" | "(" expression ")".
-     * @throws std::runtime_error on any other token, or if the ')' is missing.
+     * @throws SourceError on any other token, or if the ')' is missing.
      */
     std::unique_ptr<Expr> primary();
     /// @brief equality -> comparison (("==" | "!=") comparison)?.

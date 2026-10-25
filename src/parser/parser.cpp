@@ -1,5 +1,5 @@
 #include "parser.h"
-#include <stdexcept>
+#include "../error/sourceError.h"
 
 namespace {
 
@@ -24,14 +24,6 @@ bool isComparisonOperator(tokenType type)
            type == tokenType::GREATER_EQUAL;
 }
 
-[[noreturn]] void throwParserError(const Token& token, const std::string& message)
-{
-    throw std::runtime_error(
-        "Error [line " + std::to_string(token.line) +
-        ", column " + std::to_string(token.column) + "]: " + message
-    );
-}
-
 } // namespace
 
 Parser::Parser(const std::vector<Token>& tokens)
@@ -42,8 +34,9 @@ std::unique_ptr<Expr> Parser::parse() {
     auto expr = expression();
     if (!isAtEnd() || peek().type != tokenType::EOF_TOKEN) {
         Token token = peek();
-        throwParserError(
-            token,
+        throw SourceError(
+            token.line,
+            token.column,
             "Unexpected token " + describeToken(token) + " after expression"
         );
     }
@@ -131,14 +124,16 @@ std::unique_ptr<Expr> Parser::primary() {
     if (match(tokenType::LPAREN)) {
         auto expr = expression();
         if (!match(tokenType::RPAREN)) {
-            throwParserError(peek(), "Expected ')' after expression");
+            const Token token = peek();
+            throw SourceError(token.line, token.column, "Expected ')' after expression");
         }
         return std::make_unique<Grouping>(std::move(expr));
     }
 
     Token token = peek();
-    throwParserError(
-        token,
+    throw SourceError(
+        token.line,
+        token.column,
         "Expected expression, found " + describeToken(token)
     );
 }
@@ -158,7 +153,8 @@ std::unique_ptr<Expr> Parser::equality() {
     }
 
     if (isEqualityOperator(peek().type)) {
-        throwParserError(peek(), "Chained comparisons are not supported");
+        const Token token = peek();
+        throw SourceError(token.line, token.column, "Chained comparisons are not supported");
     }
 
     return expr;
@@ -180,7 +176,8 @@ std::unique_ptr<Expr> Parser::comparison() {
     }
 
     if (isComparisonOperator(peek().type)) {
-        throwParserError(peek(), "Chained comparisons are not supported");
+        const Token token = peek();
+        throw SourceError(token.line, token.column, "Chained comparisons are not supported");
     }
 
     return expr;

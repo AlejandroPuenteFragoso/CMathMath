@@ -19,6 +19,7 @@ add_executable(cmathmath_tests
     test_parser.cpp
     test_evaluator.cpp
     test_ast_printer.cpp
+    test_source_error.cpp
     # Fuentes del proyecto bajo prueba:
     ${CMAKE_SOURCE_DIR}/src/lexer/lexer.cpp
     ${CMAKE_SOURCE_DIR}/src/parser/parser.cpp

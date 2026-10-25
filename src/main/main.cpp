@@ -6,6 +6,7 @@
 #include "../parser/parser.h"
 #include "../runtime/interpreter.h"
 #include "../ast/astPrinter.h"
+#include "../error/sourceError.h"
 
 int main() {
     std::string input;
@@ -53,13 +54,11 @@ int main() {
             printer.print(*ast);
             std::cout << "Result: " << valueToString(result) << "\n";
         }
+        catch (const SourceError& e) {
+            std::cout << e.what() << "\n";
+        }
         catch (const std::exception& e) {
-            std::string message = e.what();
-            if (message.rfind("Error [", 0) == 0) {
-                std::cout << message << "\n";
-            } else {
-                std::cout << "Error: " << message << "\n";
-            }
+            std::cout << "Error: " << e.what() << "\n";
         }
     }
 

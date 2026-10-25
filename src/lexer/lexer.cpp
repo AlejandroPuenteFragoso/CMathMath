@@ -1,18 +1,10 @@
 #include "lexer.h"
 #include <string>
 #include <cctype>
-#include <stdexcept>
+#include "../error/sourceError.h"
 #include "tokenType.h"
 
 namespace {
-
-std::runtime_error sourceError(int line, int column, const std::string& message)
-{
-    return std::runtime_error(
-        "Error [line " + std::to_string(line) +
-        ", column " + std::to_string(column) + "]: " + message
-    );
-}
 
 bool isDigit(char c)
 {
@@ -85,7 +77,7 @@ void Lexer::scanNumber()
 
         // Require at least one digit after '.'
         if (!isDigit(peek())) {
-            throw sourceError(currentLine, currentColumn, "Invalid number format");
+            throw SourceError(currentLine, currentColumn, "Invalid number format");
         }
 
         while (isDigit(peek())) {
@@ -95,7 +87,7 @@ void Lexer::scanNumber()
 
     // Detect second decimal point
     if (peek() == '.') {
-        throw sourceError(
+        throw SourceError(
             currentLine,
             currentColumn,
             "Invalid number format: multiple decimal points"
@@ -210,7 +202,7 @@ tokenType Lexer::createToken(const std::string& value)
         if (hasDigits) return tokenType::NUMBER;
     }
 
-    throw sourceError(
+    throw SourceError(
         startLine,
         startColumn,
         "Unexpected character: " + value
