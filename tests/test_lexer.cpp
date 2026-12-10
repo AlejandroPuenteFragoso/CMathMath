@@ -130,12 +130,6 @@ TEST_CASE("Lexer: reconoce booleanos, nil y el operador lógico") {
 }
 
 TEST_CASE("Lexer rechaza caracteres invalidos") {
-    Lexer lexerEqual("5 = 5");
-    CHECK_THROWS_WITH(
-        lexerEqual.scanTokens(),
-        "Error [line 1, column 3]: Unexpected character: ="
-    );
-
     Lexer lexerUnknown("5 @ 5");
     CHECK_THROWS_WITH(
         lexerUnknown.scanTokens(),
@@ -157,10 +151,30 @@ TEST_CASE("Lexer: errors include the exact position") {
     );
 }
 
-TEST_CASE("Lexer rechaza palabras desconocidas") {
-    Lexer lexer("truth");
-    CHECK_THROWS_WITH(
-        lexer.scanTokens(),
-        "Error [line 1, column 1]: Unexpected character: truth"
-    );
+TEST_CASE("Lexer: recognizes variable declarations and identifiers") {
+    Lexer lexer("var first_value2 = 10;");
+    lexer.scanTokens();
+    const auto& tokens = lexer.getTokens();
+
+    REQUIRE(tokens.size() == 6);
+    CHECK(tokens[0].type == tokenType::VAR);
+    CHECK(tokens[1].type == tokenType::IDENTIFIER);
+    CHECK(tokens[1].lexeme == "first_value2");
+    CHECK(tokens[1].line == 1);
+    CHECK(tokens[1].column == 5);
+    CHECK(tokens[2].type == tokenType::EQUAL);
+    CHECK(tokens[3].type == tokenType::NUMBER);
+    CHECK(tokens[4].type == tokenType::SEMICOLON);
+    CHECK(tokens[5].type == tokenType::EOF_TOKEN);
+}
+
+TEST_CASE("Lexer: treats non-keyword words as identifiers") {
+    Lexer lexer("truth var true");
+    lexer.scanTokens();
+    const auto& tokens = lexer.getTokens();
+
+    REQUIRE(tokens.size() == 4);
+    CHECK(tokens[0].type == tokenType::IDENTIFIER);
+    CHECK(tokens[1].type == tokenType::VAR);
+    CHECK(tokens[2].type == tokenType::TRUE);
 }

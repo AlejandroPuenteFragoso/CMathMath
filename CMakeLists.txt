@@ -12,7 +12,8 @@ add_executable(
     src/parser/parser.cpp
     src/ast/astPrinter.cpp
     src/runtime/interpreter.cpp
-    "src/ast/expr.h" "src/parser/parser.h")
+    src/runtime/environment.cpp
+    "src/ast/expr.h" "src/ast/stmt.h" "src/parser/parser.h")
 
 # Tests (opcional). Configurar con: cmake -B build -DBUILD_TESTING=ON
 option(BUILD_TESTING "Compilar la suite de tests" OFF)
