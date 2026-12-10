@@ -1,18 +1,10 @@
 #include "lexer.h"
 #include <string>
 #include <cctype>
-#include <stdexcept>
+#include "../error/sourceError.h"
 #include "tokenType.h"
 
 namespace {
-
-std::runtime_error sourceError(int line, int column, const std::string& message)
-{
-    return std::runtime_error(
-        "Error [line " + std::to_string(line) +
-        ", column " + std::to_string(column) + "]: " + message
-    );
-}
 
 bool isDigit(char c)
 {
@@ -85,7 +77,7 @@ void Lexer::scanNumber()
 
         // Require at least one digit after '.'
         if (!isDigit(peek())) {
-            throw sourceError(currentLine, currentColumn, "Invalid number format");
+            throw SourceError(currentLine, currentColumn, "Invalid number format");
         }
 
         while (isDigit(peek())) {
@@ -95,7 +87,7 @@ void Lexer::scanNumber()
 
     // Detect second decimal point
     if (peek() == '.') {
-        throw sourceError(
+        throw SourceError(
             currentLine,
             currentColumn,
             "Invalid number format: multiple decimal points"
@@ -178,8 +170,10 @@ tokenType Lexer::createToken(const std::string& value)
     if (value == "/") return tokenType::SLASH;
     if (value == "(") return tokenType::LPAREN;
     if (value == ")") return tokenType::RPAREN;
+    if (value == ";") return tokenType::SEMICOLON;
     if (value == "!") return tokenType::BANG;
     // Comparison / equality operators
+    if (value == "=") return tokenType::EQUAL;
     if (value == "==") return tokenType::EQUAL_EQUAL;
     if (value == "!=") return tokenType::BANG_EQUAL;
     if (value == "<") return tokenType::LESS;
@@ -189,6 +183,20 @@ tokenType Lexer::createToken(const std::string& value)
     if (value == "true") return tokenType::TRUE;
     if (value == "false") return tokenType::FALSE;
     if (value == "nil") return tokenType::NIL;
+    if (value == "var") return tokenType::VAR;
+
+    if (!value.empty() &&
+        (std::isalpha(static_cast<unsigned char>(value.front())) ||
+         value.front() == '_')) {
+        bool validIdentifier = true;
+        for (char c : value) {
+            if (!std::isalnum(static_cast<unsigned char>(c)) && c != '_') {
+                validIdentifier = false;
+                break;
+            }
+        }
+        if (validIdentifier) return tokenType::IDENTIFIER;
+    }
 
     // Check if the string represents a number (integer or floating)
     if (!value.empty()) {
@@ -210,7 +218,7 @@ tokenType Lexer::createToken(const std::string& value)
         if (hasDigits) return tokenType::NUMBER;
     }
 
-    throw sourceError(
+    throw SourceError(
         startLine,
         startColumn,
         "Unexpected character: " + value

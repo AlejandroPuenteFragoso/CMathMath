@@ -33,6 +33,10 @@ O ejecutar el binario de tests directamente (salida más detallada):
 | `test_lexer.cpp`      | Tokenización: números, operadores, espacios.      |
 | `test_parser.cpp`     | Construcción del AST y rechazo de entradas inválidas. |
 | `test_evaluator.cpp`  | Valores y errores producidos al evaluar el AST.    |
+| `test_ast_printer.cpp`| Representación textual y sangría del AST.          |
+| `test_source_error.cpp` | Posición estructurada de errores de código fuente. |
+| `test_variables.cpp`  | Declaraciones, asignación, entorno y estado.        |
+| `test_parser_recovery.cpp` | Recuperación y acumulación de errores sintácticos. |
 
 ## Cómo agregar un test
 

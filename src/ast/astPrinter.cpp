@@ -10,6 +10,13 @@ void AstPrinter::print(Expr& expr) {
     expr.accept(*this);
 }
 
+void AstPrinter::print(Program& program) {
+    indent = 0;
+    for (auto& statement : program) {
+        statement->accept(*this);
+    }
+}
+
 void AstPrinter::printChild(Expr& expr) {
     ++indent;
     expr.accept(*this);
@@ -42,4 +49,27 @@ void AstPrinter::visitUnary(Unary& expr) {
     printIndent();
     output << "Unary: " << expr.op.lexeme << std::endl;
     printChild(*expr.right);
+}
+
+void AstPrinter::visitVariable(Variable& expr) {
+    printIndent();
+    output << "Variable: " << expr.name.lexeme << std::endl;
+}
+
+void AstPrinter::visitAssign(Assign& expr) {
+    printIndent();
+    output << "Assign: " << expr.name.lexeme << std::endl;
+    printChild(*expr.value);
+}
+
+void AstPrinter::visitExpressionStmt(ExpressionStmt& stmt) {
+    stmt.expression->accept(*this);
+}
+
+void AstPrinter::visitVarStmt(VarStmt& stmt) {
+    printIndent();
+    output << "Var: " << stmt.name.lexeme << std::endl;
+    if (stmt.initializer) {
+        printChild(*stmt.initializer);
+    }
 }

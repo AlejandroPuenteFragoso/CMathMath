@@ -6,9 +6,12 @@
 #include "../parser/parser.h"
 #include "../runtime/interpreter.h"
 #include "../ast/astPrinter.h"
+#include "../error/sourceError.h"
+#include "../error/parseErrors.h"
 
 int main() {
     std::string input;
+    Interpreter interpreter;
 
     while (true) {
         std::cout << "\nInput: ";
@@ -44,22 +47,24 @@ int main() {
             std::cout << "------------------\n";
 
             Parser parser(lexer.getTokens());
-            auto ast = parser.parse();
-            Interpreter interpreter;
-            auto result = interpreter.evaluate(*ast);
+            auto program = parser.parseProgram();
+            auto result = interpreter.interpret(program);
 
             std::cout << "AST created successfully\n";
             AstPrinter printer(std::cout);
-            printer.print(*ast);
-            std::cout << "Result: " << valueToString(result) << "\n";
+            printer.print(program);
+            if (result) {
+                std::cout << "Result: " << valueToString(*result) << "\n";
+            }
+        }
+        catch (const ParseErrors& e) {
+            std::cout << e.what() << "\n";
+        }
+        catch (const SourceError& e) {
+            std::cout << e.what() << "\n";
         }
         catch (const std::exception& e) {
-            std::string message = e.what();
-            if (message.rfind("Error [", 0) == 0) {
-                std::cout << message << "\n";
-            } else {
-                std::cout << "Error: " << message << "\n";
-            }
+            std::cout << "Error: " << e.what() << "\n";
         }
     }
 

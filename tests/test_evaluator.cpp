@@ -1,6 +1,8 @@
 // Tests de evaluación: comprueban los valores producidos por el AST.
 #include <doctest/doctest.h>
+#include <stdexcept>
 #include <string>
+#include "error/sourceError.h"
 #include "lexer/lexer.h"
 #include "parser/parser.h"
 #include "runtime/interpreter.h"
@@ -21,6 +23,16 @@ static double evalNumber(const std::string& src) {
 
 static bool evalBoolean(const std::string& src) {
     return std::get<bool>(eval(src));
+}
+
+static SourceError evalSourceError(const std::string& src) {
+    try {
+        eval(src);
+    }
+    catch (const SourceError& error) {
+        return error;
+    }
+    throw std::runtime_error("Expected SourceError");
 }
 
 TEST_CASE("Evaluador: aritmética básica") {
@@ -46,16 +58,86 @@ TEST_CASE("Evaluador: el menos unario funciona") {
 }
 
 TEST_CASE("Evaluador: la división por cero lanza error") {
-    CHECK_THROWS_WITH(eval("1 / 0"), "Division by zero error");
+    CHECK_THROWS_WITH(
+        eval("1 / 0"),
+        "Error [line 1, column 3]: Division by zero error"
+    );
 }
 
 TEST_CASE("Evaluator: validates numeric operands before division-specific rules") {
-    CHECK_THROWS_WITH(eval("true / 0"), "Operand must be a number");
-    CHECK_THROWS_WITH(eval("nil / 0"), "Operand must be a number");
-    CHECK_THROWS_WITH(eval("1 / false"), "Operand must be a number");
-    CHECK_THROWS_WITH(eval("true < 1"), "Operand must be a number");
+    CHECK_THROWS_WITH(
+        eval("true / 0"),
+        "Error [line 1, column 6]: Operand must be a number"
+    );
+    CHECK_THROWS_WITH(
+        eval("nil / 0"),
+        "Error [line 1, column 5]: Operand must be a number"
+    );
+    CHECK_THROWS_WITH(
+        eval("1 / false"),
+        "Error [line 1, column 3]: Operand must be a number"
+    );
+    CHECK_THROWS_WITH(
+        eval("true < 1"),
+        "Error [line 1, column 6]: Operand must be a number"
+    );
     CHECK(evalBoolean("true == true"));
     CHECK(evalBoolean("nil == nil"));
+}
+
+TEST_CASE("Evaluator: runtime errors carry the operator position") {
+    const auto division = evalSourceError("1 / 0");
+    CHECK(division.line == 1);
+    CHECK(division.column == 3);
+    CHECK(std::string(division.what()) ==
+          "Error [line 1, column 3]: Division by zero error");
+
+    const auto binaryType = evalSourceError("true + 1");
+    CHECK(binaryType.line == 1);
+    CHECK(binaryType.column == 6);
+    CHECK(std::string(binaryType.what()) ==
+          "Error [line 1, column 6]: Operand must be a number");
+
+    const auto unaryType = evalSourceError("-nil");
+    CHECK(unaryType.line == 1);
+    CHECK(unaryType.column == 1);
+
+    const auto multiline = evalSourceError("1 +\n true / 0");
+    CHECK(multiline.line == 2);
+    CHECK(multiline.column == 7);
+}
+
+TEST_CASE("Evaluator: defensive operator errors carry their token position") {
+    Interpreter interpreter;
+
+    Binary binary(
+        std::make_unique<Literal>(1.0),
+        Token(tokenType::EOF_TOKEN, "?", 4, 7),
+        std::make_unique<Literal>(2.0)
+    );
+    try {
+        interpreter.evaluate(binary);
+        FAIL("Expected SourceError");
+    }
+    catch (const SourceError& error) {
+        CHECK(error.line == 4);
+        CHECK(error.column == 7);
+        CHECK(std::string(error.what()) ==
+              "Error [line 4, column 7]: Unknown operator");
+    }
+
+    Unary unary(
+        Token(tokenType::EOF_TOKEN, "?", 5, 9),
+        std::make_unique<Literal>(1.0)
+    );
+    try {
+        interpreter.evaluate(unary);
+        FAIL("Expected SourceError");
+    }
+    catch (const SourceError& error) {
+        CHECK(error.line == 5);
+        CHECK(error.column == 9);
+    }
 }
 
 TEST_CASE("Evaluador: comparaciones devuelven booleanos") {

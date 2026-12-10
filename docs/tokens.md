@@ -6,11 +6,14 @@
 | `TRUE` | `true` |
 | `FALSE` | `false` |
 | `NIL` | `nil` |
+| `VAR` | `var` |
+| `IDENTIFIER` | Nombre definido por el usuario |
 | `PLUS` | `+` |
 | `MINUS` | `-` |
 | `STAR` | `*` |
 | `SLASH` | `/` |
 | `BANG` | `!` |
+| `EQUAL` | `=` |
 | `EQUAL_EQUAL` | `==` |
 | `BANG_EQUAL` | `!=` |
 | `LESS` | `<` |
@@ -19,6 +22,7 @@
 | `GREATER_EQUAL` | `>=` |
 | `LPAREN` | `(` |
 | `RPAREN` | `)` |
+| `SEMICOLON` | `;` |
 | `EOF_TOKEN` | Fin de la entrada |
 
 Por ejemplo, la entrada `!false == true` produce:

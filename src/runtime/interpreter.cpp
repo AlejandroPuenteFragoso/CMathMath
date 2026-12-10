@@ -1,6 +1,6 @@
 #include "interpreter.h"
+#include "../error/sourceError.h"
 
-#include <stdexcept>
 #include <utility>
 
 namespace {
@@ -32,9 +32,20 @@ const NumericOperator* findNumericOperator(tokenType type) {
     return nullptr;
 }
 
-std::pair<double, double> checkNumberOperands(const Value& left, const Value& right) {
-    const double leftNumber = asNumber(left);
-    const double rightNumber = asNumber(right);
+double checkNumberOperand(const Value& value, const Token& op) {
+    if (const auto number = std::get_if<double>(&value)) {
+        return *number;
+    }
+    throw SourceError(op.line, op.column, "Operand must be a number");
+}
+
+std::pair<double, double> checkNumberOperands(
+    const Value& left,
+    const Value& right,
+    const Token& op
+) {
+    const double leftNumber = checkNumberOperand(left, op);
+    const double rightNumber = checkNumberOperand(right, op);
     return {leftNumber, rightNumber};
 }
 
@@ -44,9 +55,22 @@ Value Interpreter::evaluate(Expr& expr) {
     return eval(expr);
 }
 
+std::optional<Value> Interpreter::interpret(Program& program) {
+    statementResult.reset();
+    for (auto& statement : program) {
+        statementResult.reset();
+        execute(*statement);
+    }
+    return statementResult;
+}
+
 Value Interpreter::eval(Expr& expr) {
     expr.accept(*this);
     return result;
+}
+
+void Interpreter::execute(Stmt& stmt) {
+    stmt.accept(*this);
 }
 
 void Interpreter::visitBinary(Binary& expr) {
@@ -62,19 +86,20 @@ void Interpreter::visitBinary(Binary& expr) {
         return;
     }
     const NumericOperator* op = findNumericOperator(expr.op.type);
+    if (op == nullptr) {
+        throw SourceError(expr.op.line, expr.op.column, "Unknown operator");
+    }
 
-if (op == nullptr) {
-    throw std::runtime_error("Unknown operator");
-}
+    const auto [leftNumber, rightNumber] = checkNumberOperands(
+        leftValue,
+        rightValue,
+        expr.op
+    );
 
-const auto [leftNumber, rightNumber] =
-    checkNumberOperands(leftValue, rightValue);
-
-if (expr.op.type == tokenType::SLASH && rightNumber == 0.0) {
-    throw std::runtime_error("Division by zero error");
-}
-
-result = op->operation(leftNumber, rightNumber);
+    if (expr.op.type == tokenType::SLASH && rightNumber == 0.0) {
+        throw SourceError(expr.op.line, expr.op.column, "Division by zero error");
+    }
+    result = op->operation(leftNumber, rightNumber);
 }
 
 void Interpreter::visitGrouping(Grouping& expr) {
@@ -90,15 +115,38 @@ void Interpreter::visitUnary(Unary& expr) {
 
     switch (expr.op.type) {
     case tokenType::PLUS:
-        result = asNumber(value);
+        result = checkNumberOperand(value, expr.op);
         break;
     case tokenType::MINUS:
-        result = -asNumber(value);
+        result = -checkNumberOperand(value, expr.op);
         break;
     case tokenType::BANG:
         result = !isTruthy(value);
         break;
     default:
-        throw std::runtime_error("Unknown operator");
+        throw SourceError(expr.op.line, expr.op.column, "Unknown operator");
     }
+}
+
+void Interpreter::visitVariable(Variable& expr) {
+    result = environment.get(expr.name);
+}
+
+void Interpreter::visitAssign(Assign& expr) {
+    Value value = eval(*expr.value);
+    environment.assign(expr.name, value);
+    result = std::move(value);
+}
+
+void Interpreter::visitExpressionStmt(ExpressionStmt& stmt) {
+    statementResult = eval(*stmt.expression);
+}
+
+void Interpreter::visitVarStmt(VarStmt& stmt) {
+    Value value = std::monostate{};
+    if (stmt.initializer) {
+        value = eval(*stmt.initializer);
+    }
+    environment.define(stmt.name.lexeme, std::move(value));
+    statementResult.reset();
 }
